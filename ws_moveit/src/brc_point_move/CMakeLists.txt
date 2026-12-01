@@ -19,6 +19,7 @@ ament_target_dependencies(
   brc_point_move
   moveit_ros_planning_interface
   rclcpp
+  geometry_msgs
 )
 
 install(TARGETS brc_point_move

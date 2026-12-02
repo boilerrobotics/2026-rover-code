@@ -9,6 +9,8 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(moveit_ros_planning_interface REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(point_service REQUIRED)
 
 add_executable(brc_point_move src/move_to_point.cpp)
 target_include_directories(brc_point_move PUBLIC
@@ -20,6 +22,7 @@ ament_target_dependencies(
   moveit_ros_planning_interface
   rclcpp
   geometry_msgs
+  point_service
 )
 
 install(TARGETS brc_point_move

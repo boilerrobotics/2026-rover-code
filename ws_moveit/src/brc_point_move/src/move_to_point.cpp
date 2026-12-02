@@ -12,62 +12,82 @@ using PointSrv = point_service::srv::Point;
 using moveit::planning_interface::MoveGroupInterface;
 
 
-bool move_point_success =false; 
+bool move_point_success = false; 
 
 class MovePoint : public rclcpp::Node
 {
   public:
-    MovePoint(): Node("point_service_node")
+    geometry_msgs::msg::Pose target_pose;
+    moveit::planning_interface::MoveGroupInterface move_group_interface;
+  
+
+    MovePoint(rclcpp::Node::SharedPtr node) : Node("point_service_node"), move_group_interface(node, "panda_arm")
     {
-      const std::shared_ptr<PointSrv::Request> request; 
-      const std::shared_ptr<PointSrv::Response> response;
-      service_ = this->create_service<PointSrv>(
+      rclcpp::Service<PointSrv>::SharedPtr move_point_srv = this->create_service<PointSrv>(
         "move_to_point",
-        std::bind(&MovePoint::handle_request, this, _1, _2));
-      std::string move_group_name;  // The variable to store the name of the group
-      auto move_group_interface = MoveGroupInterface(node, move_group_name);
-      node->get_parameter_or("move_group_name", move_group_name, std::string("panda_arm"));
+        std::bind(&MovePoint::move_to_point, this, _1, _2));     
     }
 
   private:
-      void move_to_point()
+      void move_to_point(const std::shared_ptr<PointSrv::Request> request, std::shared_ptr<PointSrv::Response> response)
       {
-          geometry_msgs::msg::Pose target_pose;
-          target_pose.position.x = request -> point.x;
-          target_pose.position.y = request -> point.y;
-          target_pose.position.z = request -> point.z;
-          target_pose.orientation.w = request -> 1.0; // Set the orientation to a default value (no rotation)
-          move_group_interface.setPoseTarget(target_pose);
+          target_pose.position.x = request->point.position.x;
+          target_pose.position.y = request->point.position.y;
+          target_pose.position.z = request->point.position.z;
+          target_pose.orientation.w = 1.0; // Set the orientation to a default value (no rotation)
 
-          auto const [success, plan] = [&move_group_interface]{
-            moveit::planning_interface::MoveGroupInterface::Plan msg;
-            auto const ok = static_cast<bool>(move_group_interface.plan(msg));
-            return std::make_pair(ok, msg);
-          }();
+          //RCLCPP_INFO(rclcpp::get_logger("rclcpp"), "Received request to move to point: (%.2f, %.2f, %.2f)", 
+                      //target_pose.position.x, target_pose.position.y, target_pose.position.z);
+
+          
+          std::string move_group_name;  // The variable to store the name of the group
+          //auto move_group_interface = MoveGroupInterface(move_group_name);
+          this->get_parameter_or("move_group_name", move_group_name, std::string("panda_arm"));
+
+
+          move_group_interface.setPoseTarget(target_pose);
+         
+          moveit::planning_interface::MoveGroupInterface::Plan plan;
+          auto const success = static_cast<bool>(move_group_interface.plan(plan));
+        
+        
 
           if(success) {
             move_group_interface.execute(plan);
-            response -> success = true
+            response -> success = true;
           } else {
-            RCLCPP_ERROR(logger, "Planning failed!");
+            //RCLCPP_ERROR(logger, "Planning failed!");
             response -> success = false;
           }
-
+          
       }
+        
+         
 };
 
 
 
 int main(int argc, char* argv[])
 {
- 
 
   rclcpp::init(argc, argv); // Starts ros2 and passes in the command line arguments to it. This is required for ros2 to work properly.
-  auto node = std::make_shared<MakePoint>(); // Creates a shared pointer to the MovePoint class
+  auto const node = std::make_shared<rclcpp::Node>("hello_moveit");
 
-  rclcpp::spin(std::make_shared<MovePoint>(rclcpp::NodeOptions().automatically_declare_parameters_from_overrides(true))); // Spins the node and keeps it alive until it is shutdown. This is required for ros2 to work properly.
-  
  
+  auto moveNode = std::make_shared<MovePoint>(node); // Creates a shared pointer to the MovePoint class
+
+  
+  
+  //auto logger = node -> get_logger(); // Creates a logger for the node
+
+  
+  
+
+
+   
+
+  
+  rclcpp::spin(moveNode); 
   // Shutdown ROS
   rclcpp::shutdown();
   return 0;

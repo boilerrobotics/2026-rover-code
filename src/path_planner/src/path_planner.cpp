@@ -1,5 +1,6 @@
 /**
  * TODO: Potentially collapse mode_ and the mode parameter
+ * Integrate lidar data 
  */
 
 #include <iostream>
@@ -28,11 +29,18 @@ class PathPlannerNode : public rclcpp::Node {
   };
 
   PathPlannerNode() : Node("path_planner_node"), dstar_planner_(1600, 1600) {
-    lookahead_distance_ = 10;
 
     this->declare_parameter("mode", 0);
     mode_sub_ = std::make_shared<rclcpp::ParameterEventHandler>(this);
     mode_handle_ = mode_sub_->add_parameter_callback("mode",
+      [this](const rclcpp::Parameter& msg) {
+        this->mode_callback(msg);
+      }
+    );
+
+    this->declare_parameter("lookahead_distance", 10);
+    lookahead_distance_sub_ = std::make_shared<rclcpp::ParameterEventHandler>(this);
+    lookahead_distance_handle_ = lookahead_distance_sub_->add_parameter_callback("lookahead_distance",
       [this](const rclcpp::Parameter& msg) {
         this->mode_callback(msg);
       }
@@ -81,6 +89,8 @@ class PathPlannerNode : public rclcpp::Node {
 
   std::shared_ptr<rclcpp::ParameterEventHandler> mode_sub_;
   shared_ptr<rclcpp::ParameterCallbackHandle> mode_handle_;
+  std::shared_ptr<rclcpp::ParameterEventHandler> lookahead_distance_sub_;
+  shared_ptr<rclcpp::ParameterCallbackHandle> lookahead_distance_handle_;
 
   rclcpp::Subscription<Point32>::SharedPtr global_destination_sub_;
   rclcpp::Subscription<aruco_interfaces::msg::ArucoLocations>::SharedPtr aruco_locations_sub_;
@@ -96,6 +106,10 @@ class PathPlannerNode : public rclcpp::Node {
 
   void mode_callback(const rclcpp::Parameter& p) {
     mode_ = (Mode) p.as_int();
+  }
+
+  void lookahead_distance_callback(const rclcpp::Parameter& p) {
+    lookahead_distance_ = p.as_int();
   }
 
   Point32 local_to_global(double rel_x, double rel_y) {

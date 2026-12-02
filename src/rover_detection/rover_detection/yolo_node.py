@@ -39,7 +39,7 @@ class YoloNode(Node):
 
         self.declare_parameter("model_path", "yolov8n.pt")
         self.declare_parameter("use_depth", False)
-        self.declare_parameter("image_topic", "/image_raw")
+        self.declare_parameter("image_topic", "/zed/zed_node/rgb/color/rect/image")
         self.declare_parameter("depth_topic", "/zed/zed_node/depth/depth_registered")
         self.declare_parameter("camera_info_topic", "/camera_info")
         self.declare_parameter("conf", 0.25)        # same default as the original

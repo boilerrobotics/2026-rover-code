@@ -2,6 +2,7 @@ logs/
 build/
 bin/
 lib/
+log/
 install/
 ros_odrive/
 .vscode

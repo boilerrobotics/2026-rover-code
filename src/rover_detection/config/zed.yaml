@@ -1,0 +1,14 @@
+yolo_node:
+  ros__parameters:
+    model_path: "/path/to/best.pt"
+    use_depth: true
+    # Same topics as aruco_node (ZED ROS 2 wrapper). Verify with `ros2 topic list`,
+    # names differ between wrapper versions.
+    image_topic: "/zed/zed_node/left/color/rect/image"
+    depth_topic: "/zed/zed_node/depth/depth_registered"
+    camera_info_topic: "/zed/zed_node/left/color/rect/camera_info"
+    conf: 0.35
+    imgsz: 640
+    device: "0"                        # GPU on the Jetson
+    sync_slop: 0.1                     # seconds
+    publish_annotated: true

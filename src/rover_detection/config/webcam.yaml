@@ -1,0 +1,11 @@
+yolo_node:
+  ros__parameters:
+    model_path: "/workspaces/2026-rover-code/yolo_prototype/hammer_best.pt"     # absolute path to your weights
+    use_depth: false
+    image_topic: "/image_raw"          # v4l2_camera defaults
+    camera_info_topic: "/camera_info"
+    conf: 0.25                         # same default as the original script
+    imgsz: 640
+    device: ""                         # "" auto, "cpu", "0" GPU
+    fov: 60.0                          # same as the original --fov (webcam horizontal FOV)
+    publish_annotated: true

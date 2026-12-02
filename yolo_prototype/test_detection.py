@@ -282,7 +282,7 @@ def main():
                 conf=args.conf,
                 fov_deg=args.fov,
                 show=show_window,
-                save=args.save or True,
+                save=args.save,
             )
 
 

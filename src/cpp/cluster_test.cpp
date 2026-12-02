@@ -13,8 +13,7 @@
 #include <geometry_msgs/msg/polygon.hpp>
 #include <geometry_msgs/msg/point32.hpp>
 
-// Replace your_package with the package containing ObstacleLocations.msg
-#include <your_package/msg/obstacle_locations.hpp>
+#include <obstacle_interfaces/msg/obstacle_locations.hpp>
 
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
@@ -37,7 +36,7 @@ public:
     using PointT = pcl::PointXYZ;
     using Cloud = pcl::PointCloud<PointT>;
 
-    using ObstacleMsg = your_package::msg::ObstacleLocations;
+    using ObstacleMsg = obstacle_interfaces::msg::ObstacleLocations;
 
 
     ObstacleDetection() : Node("obstacle_detection")

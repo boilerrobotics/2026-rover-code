@@ -24,12 +24,12 @@ class JointManager(Node):
 
         self.controller_input = self.create_subscription(Point32, 'JointControllerMessage', self.controller_input_callback, 10)
 
-        for i in range(0, 4):
-            self.axis_clients.append(self.create_client(ControllerStatus, f'/ARModrive/axis{i}/request_axis_state'))
-        for i in range(0, 4):
-            self.axis_state_subscribers.append(self.create_subscription(ControllerStatus, f'/ARModrive/axis{i}/axis_state', lambda msg, motor=i: self.axis_state_callback(msg, motor), 10))
-        for i in range(0, 4):
-            self.axis_control_publishers.append(self.create_publisher(ControlMessage, f'/ARModrive/axis{i}/control_message', 10))
+        for i in range(10, 14):
+            self.axis_clients.append(self.create_client(ControllerStatus, f'/odrive/axis{i}/request_axis_state'))
+        for i in range(10, 14):
+            self.axis_state_subscribers.append(self.create_subscription(ControllerStatus, f'/odrive/axis{i}/axis_state', lambda msg, motor=i: self.axis_state_callback(msg, motor), 10))
+        for i in range(10, 14):
+            self.axis_control_publishers.append(self.create_publisher(ControlMessage, f'/odrive/axis{i}/control_message', 10))
 
     # Callback for controller input messages, parses controller input and handles emergency stop, publishes control messages, and requests state changes
     def controller_input_callback(self, msg: Point32):
@@ -41,12 +41,13 @@ class JointManager(Node):
         # msg.x = 0  # Arm motor 0
         # msg.y = 90 # Position 90 degrees
         # msg.z = 0  # No state change
-        
+
         ## Notes:
         # * if y is -1, no position change is requested
         # * if z is 0, no state change is requested
+        # * State change changes the state of all arm motors
         # * if both state change and position change are requested, only state change will be processed
-        ## EMERGENCY STOP: msg.x = -1
+        ## EMERGENCY STOP: msg.x = -1, other inputs will be ignored
 
 
 
@@ -120,14 +121,24 @@ class JointManager(Node):
         axis_state = msg.axis_state
         if (axis_state != 1 and axis_state != 8):
             raise ValueError(f"Odrive axis {motor}: unexpected axis state {axis_state}")
-        if (axis_state != self.axis_states[motor]):
-            self.watchlist_timer[motor] = None
-            self.axis_states[motor] = axis_state
+        if (axis_state != self.axis_states[motor - 10]):
+            self.watchlist_timer[motor - 10] = None
+            self.axis_states[motor - 10] = axis_state
             self.count+= 1
-        if (self.watchlist_timer[motor] is not None and time.time() - self.watchlist_timer[motor] > self.watchlist_timeout):
+        if (self.watchlist_timer[motor - 10] is not None and time.time() - self.watchlist_timer[motor - 10] > self.watchlist_timeout):
             raise ValueError(f"Odrive axis {motor}: watchlist timeout exceeded")
         if (self.count == 10):
             self.done = True
             self.count = 0
             self.currentreq = -1
             self.get_logger().info(f"All axis states set to {self.currentreq}")
+
+
+    #Emergency stop handler
+    def emergency_stop(self):
+        if self.e_stop:
+            self.e_stop = False
+            return
+        else:
+            self.e_stop = True
+            self.get_logger().info("Emergency stop triggered")

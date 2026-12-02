@@ -43,7 +43,7 @@ class YoloNode(Node):
         self.declare_parameter("depth_topic", "/zed/zed_node/depth/depth_registered")
         self.declare_parameter("camera_info_topic", "/camera_info")
         self.declare_parameter("conf", 0.25)        # same default as the original
-        self.declare_parameter("imgsz", 640)
+        self.declare_parameter("img_size", 640)
         self.declare_parameter("device", "")       # "", "cpu", "0" (GPU)
         self.declare_parameter("fov", 60.0)        # same as the original --fov
         self.declare_parameter("sync_slop", 0.1)   # seconds
@@ -58,8 +58,8 @@ class YoloNode(Node):
         self.publish_annotated = p("publish_annotated")
 
         self.get_logger().info(f"Loading YOLO model from: {p('model_path')}")
-        self.detector = RoverDetector(p("model_path"), conf=p("conf"),
-                                      device=p("device") or None, imgsz=p("imgsz"))
+        self.detector = RoverDetector(p("model_path"), conf = p("conf"),
+                                      device = p("device") or None, img_size = p("img_size"))
         self.get_logger().info(f"Loaded classes: {self.detector.names}")
 
         self.bridge = CvBridge()
@@ -112,17 +112,17 @@ class YoloNode(Node):
         self.process(frame, depth_img, image.header)
 
     # ---------------- geometry ----------------
-    def parse_point(self, u, v, depth):
+    def parse_point(self, pixel_x, pixel_y, depth):
         """Pixel (u, v) + depth -> 3D point relative to left camera, REP-103 (same as aruco_node)."""
         point = Point32()
         point.x = float(depth)
-        point.y = float((self.cx - u) * depth / self.fx)
-        point.z = float((self.cy - v) * depth / self.fy)
+        point.y = float((self.cx - pixel_x) * depth / self.fx)
+        point.z = float((self.cy - pixel_y) * depth / self.fy)
         return point
 
     @staticmethod
-    def to_point(u, v):
-        return Point32(x=float(u), y=float(v), z=0.0)
+    def to_point(pixel_x, pixel_y):
+        return Point32(x = float(pixel_x), y = float(pixel_y), z=0.0)
 
     # ---------------- main processing ----------------
     def process(self, frame, depth_img, header):
@@ -135,17 +135,17 @@ class YoloNode(Node):
 
         for d in dets:
             x1, y1, x2, y2 = d.box
-            u, v = d.center
+            pixel_x, pixel_y = d.center
 
             # Same math as the original test_detection.py
-            angle = approx_angle_deg(u, img_width, self.fov)
+            angle = approx_angle_deg(pixel_x, img_width, self.fov)
             rel_dist = relative_distance(d.box, img_height)
 
             position = Point32(x=NAN, y=NAN, z=NAN)
             if depth_img is not None:
                 dist = sample_depth(depth_img, d.box, frame.shape)
                 if math.isfinite(dist):
-                    position = self.parse_point(u, v, dist)
+                    position = self.parse_point(pixel_x, pixel_y, dist)
 
             box = Polygon()
             for cu, cv_ in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
@@ -157,7 +157,7 @@ class YoloNode(Node):
             msg.bearings_deg.append(float(angle))
             msg.relative_distances.append(float(rel_dist))
             msg.bounding_boxes.append(box)
-            msg.centers.append(self.to_point(u, v))
+            msg.centers.append(self.to_point(pixel_x, pixel_y))
 
             # Same on-image label as the original
             texts.append(f"{d.label} {d.confidence:.2f} ({angle:+.1f} deg)")

@@ -30,22 +30,22 @@ class RoverDetector:
             kwargs["device"] = self.device
         dets = []
         for r in self.model.predict(**kwargs):
-            for box, c, cf in zip(r.boxes.xyxy.cpu().numpy(),
+            for box, coords, conf in zip(r.boxes.xyxy.cpu().numpy(),
                                   r.boxes.cls.cpu().numpy(),
                                   r.boxes.conf.cpu().numpy()):
                 x1, y1, x2, y2 = map(int, box)
-                dets.append(Detection(self.names[int(c)], int(c), float(cf),
+                dets.append(Detection(self.names[int(coords)], int(coords), float(conf),
                                       (x1, y1, x2, y2), ((x1 + x2) // 2, (y1 + y2) // 2)))
         return dets
 
 
-def approx_angle_deg(u, img_width, fov_deg):
+def approx_angle_deg(obj_width, img_width, fov_deg):
     """
     Steering angle offset, identical to the original test_detection.py:
     linear approximation, + = object is to the RIGHT of center, - = LEFT.
     """
     img_center_x = img_width // 2
-    pixel_offset_x = u - img_center_x
+    pixel_offset_x = obj_width - img_center_x
     return (pixel_offset_x / (img_width / 2.0)) * (fov_deg / 2.0)
 
 

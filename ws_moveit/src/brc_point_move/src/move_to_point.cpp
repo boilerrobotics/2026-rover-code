@@ -6,6 +6,7 @@
 #include <geometry_msgs/msg/pose.hpp>
 #include <point_service/srv/point.hpp>
 
+
 using std::placeholders::_1;
 using std::placeholders::_2;
 using PointSrv = point_service::srv::Point;

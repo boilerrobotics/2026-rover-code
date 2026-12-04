@@ -1,0 +1,10 @@
+moveit_setup_assistant_config:
+  urdf:
+    package: chillin_tsts
+    relative_path: urdf/chillin_tsts.urdf
+  srdf:
+    relative_path: config/chillin_tsts.srdf
+  package_settings:
+    author_name: ""
+    author_email: ""
+    generated_timestamp: 1796353565

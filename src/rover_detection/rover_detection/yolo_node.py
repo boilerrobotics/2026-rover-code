@@ -49,17 +49,21 @@ class YoloNode(Node):
         self.declare_parameter("sync_slop", 0.1)   # seconds
         self.declare_parameter("publish_annotated", True)
 
-        p = lambda n: self.get_parameter(n).value
-        self.use_depth = p("use_depth")
-        self.image_topic = p("image_topic")
-        self.depth_topic = p("depth_topic")
-        self.sync_slop = p("sync_slop")
-        self.fov = p("fov")
-        self.publish_annotated = p("publish_annotated")
+        get_param = lambda name: self.get_parameter(name).value
+        self.use_depth = bool(get_param("use_depth"))
+        self.image_topic = get_param("image_topic")
+        self.depth_topic = get_param("depth_topic")
+        self.sync_slop = get_param("sync_slop")
+        self.fov = get_param("fov")
+        self.publish_annotated = bool(get_param("publish_annotated"))
 
-        self.get_logger().info(f"Loading YOLO model from: {p('model_path')}")
-        self.detector = RoverDetector(p("model_path"), conf = p("conf"),
-                                      device = p("device") or None, img_size = p("img_size"))
+        self.get_logger().info(f"Loading YOLO model from: {get_param('model_path')}")
+        self.detector = RoverDetector(
+            get_param("model_path"), 
+            conf = get_param("conf"),
+            device = get_param("device") or None, 
+            img_size = get_param("img_size")
+        )
         self.get_logger().info(f"Loaded classes: {self.detector.names}")
 
         self.bridge = CvBridge()
@@ -74,66 +78,94 @@ class YoloNode(Node):
             # Like aruco_node: need intrinsics before we can compute 3D positions
             self.get_logger().info("Depth mode: waiting for camera info...")
             self.camera_info_sub = self.create_subscription(
-                CameraInfo, p("camera_info_topic"), self.camera_info_callback,
-                qos_profile_sensor_data)
+                CameraInfo, 
+                get_param("camera_info_topic"), 
+                self.camera_info_callback,
+                qos_profile_sensor_data
+            )
         else:
             self.get_logger().info("Webcam mode: no depth, positions will be NaN")
-            self.create_subscription(Image, self.image_topic, self.image_callback,
-                                     qos_profile_sensor_data)
+            self.create_subscription(
+                Image, 
+                self.image_topic, 
+                self.image_callback,
+                qos_profile_sensor_data
+            )
 
     # ---------------- camera info (ZED only) ----------------
     def camera_info_callback(self, msg: CameraInfo):
-        if msg.k[0] <= 0:
-            self.get_logger().warn("CameraInfo has zero intrinsics", throttle_duration_sec=5.0)
+        self.fx, self.fy = float(msg.k[0]), float(msg.k[4])
+        if self.fx <= 0.0 or self.fy <= 0.0:
+            self.get_logger().warn(
+                "CameraInfo has zero intrinsics", 
+                throttle_duration_sec=5.0
+            )
             return
-        self.fx, self.cx, self.fy, self.cy = msg.k[0], msg.k[2], msg.k[4], msg.k[5]
+        
+        self.cx, self.cy = float(msg.k[2]), float(msg.k[5])
         self.get_logger().info(
-            f"Intrinsics fx={self.fx:.1f} fy={self.fy:.1f} cx={self.cx:.1f} cy={self.cy:.1f}")
+            f"Camera Intrinsics: fx = {self.fx:.1f}, fy = {self.fy:.1f}, " 
+            f"cx={self.cx:.1f} cy={self.cy:.1f}"
+        )
+
         self.destroy_subscription(self.camera_info_sub)
         self.initialize_depth_callbacks()
 
     def initialize_depth_callbacks(self):
         self.depth_sub = Subscriber(self, Image, self.depth_topic,
-                                    qos_profile=qos_profile_sensor_data)
+                                    qos_profile = qos_profile_sensor_data)
         self.image_sub = Subscriber(self, Image, self.image_topic,
-                                    qos_profile=qos_profile_sensor_data)
+                                    qos_profile = qos_profile_sensor_data)
         self.time_sync = ApproximateTimeSynchronizer(
-            [self.depth_sub, self.image_sub], queue_size=5, slop=self.sync_slop)
+            [self.depth_sub, self.image_sub], 
+            queue_size = 10, 
+            slop = self.sync_slop
+        )
         self.time_sync.registerCallback(self.depth_callback)
+        self.get_logger().info(
+            f"synchronizing color {self.image_topic} with depth {self.depth_topic}"
+        )
 
     # ---------------- image callbacks ----------------
-    def image_callback(self, image: Image):
-        frame = self.bridge.imgmsg_to_cv2(image, "bgr8")
-        self.process(frame, None, image.header)
+    # Added try except blocks to prevent an error in case of failures
+    def image_callback(self, image_msg: Image):
+        try:
+            frame = self.bridge.imgmsg_to_cv2(image_msg, "bgr8")
+            self.process(frame, None, image_msg.header)
+        except Exception as e:
+            self.get_logger().error(f"Image processing failed: {e}")
 
-    def depth_callback(self, depth: Image, image: Image):
-        frame = self.bridge.imgmsg_to_cv2(image, "bgr8")
-        depth_img = self.bridge.imgmsg_to_cv2(depth, desired_encoding="passthrough")
-        self.process(frame, depth_img, image.header)
+    def depth_callback(self, depth_msg: Image, image_msg: Image):
+        try:
+            frame = self.bridge.imgmsg_to_cv2(image_msg, "bgr8")
+            depth_img = self.bridge.imgmsg_to_cv2(depth_msg, desired_encoding="passthrough")
+            self.process(frame, depth_img, image_msg.header)
+        except Exception as e:
+            self.get_logger().error(f"Depth/image processing failed: {e}")
 
     # ---------------- geometry ----------------
     def parse_point(self, pixel_x, pixel_y, depth):
         """Pixel (u, v) + depth -> 3D point relative to left camera, REP-103 (same as aruco_node)."""
-        point = Point32()
-        point.x = float(depth)
-        point.y = float((self.cx - pixel_x) * depth / self.fx)
-        point.z = float((self.cy - pixel_y) * depth / self.fy)
-        return point
+        return Point32(
+            x = float((pixel_x - self.cx) * depth / self.fx),
+            y = float((pixel_y - self.cy) * depth / self.fy),
+            z = float(depth)
+        )
 
     @staticmethod
-    def to_point(pixel_x, pixel_y):
-        return Point32(x = float(pixel_x), y = float(pixel_y), z=0.0)
+    def pixel_point(pixel_x, pixel_y):
+        return Point32(x = float(pixel_x), y = float(pixel_y), z = 0.0)
 
     # ---------------- main processing ----------------
     def process(self, frame, depth_img, header):
         img_height, img_width = frame.shape[:2]
-        dets = self.detector.detect(frame)
+        detects = self.detector.detect(frame)
 
         msg = YoloDetections()
         msg.header = header
         texts = []
 
-        for d in dets:
+        for d in detects:
             x1, y1, x2, y2 = d.box
             pixel_x, pixel_y = d.center
 
@@ -141,46 +173,68 @@ class YoloNode(Node):
             angle = approx_angle_deg(pixel_x, img_width, self.fov)
             rel_dist = relative_distance(d.box, img_height)
 
-            position = Point32(x=NAN, y=NAN, z=NAN)
+            position = Point32(x = NAN, y = NAN, z = NAN)
             if depth_img is not None:
                 dist = sample_depth(depth_img, d.box, frame.shape)
-                if math.isfinite(dist):
+                if math.isfinite(dist) and self.fx is not None:
                     position = self.parse_point(pixel_x, pixel_y, dist)
 
-            box = Polygon()
-            for cu, cv_ in ((x1, y1), (x2, y1), (x2, y2), (x1, y2)):
-                box.points.append(self.to_point(cu, cv_))
+            polygon = Polygon()
+            for u, v in (
+                (x1, y1), 
+                (x2, y1), 
+                (x2, y2), 
+                (x1, y2)
+            ):
+                polygon.points.append(self.pixel_point(u, v))
 
             msg.labels.append(d.label)
-            msg.confidences.append(d.confidence)
+            msg.confidences.append(float(d.confidence))
             msg.positions.append(position)
             msg.bearings_deg.append(float(angle))
             msg.relative_distances.append(float(rel_dist))
-            msg.bounding_boxes.append(box)
-            msg.centers.append(self.to_point(pixel_x, pixel_y))
+            msg.bounding_boxes.append(polygon)
+            msg.centers.append(self.pixel_point(pixel_x, pixel_y))
 
-            # Same on-image label as the original
-            texts.append(f"{d.label} {d.confidence:.2f} ({angle:+.1f} deg)")
+            if math.isfinite(dist):
+                # Same on-image label as the original
+                texts.append(
+                    f"{d.label} {d.confidence:.2f} "
+                    f"({dist:.2f} m {angle:+.1f} deg)")
 
-            # Same console line as the original
-            self.get_logger().info(
-                f"[{d.label}] Conf: {d.confidence:.2f} | "
-                f"Angle: {angle:+.1f}° | RelDist: {rel_dist:.2f}")
-
+                # Same console line as the original
+                self.get_logger().info(
+                    f"[{d.label}] Conf: {d.confidence:.2f} | "
+                    f"depth = {dist:.2f} m | "
+                    f"camera XYZ = ({position.x:.2f}, {position.y:.2f}, "
+                    f"{position.z:.2f}) M | bearing = {angle:+.1f} deg"
+                )
+            else:
+                texts.append(
+                    f"{d.label} {d.confidence:.2f} "
+                    f"depth = N/A ({angle:+.1f} deg)"
+                )
+                self.get_logger().info(
+                    f"[{d.label}] conf = {d.confidence:.2f} | "
+                    f"depth unavailable | bearing = {angle:+.1f} deg | "
+                    f"relative_size = {rel_dist:.2f}"
+                )
+        
         self.detections_pub.publish(msg)
 
         now = time.time()
-        fps = 1.0 / max(now - self.prev_t, 1e-5)
+        fps = 1.0 / max(now - self.prev_t, 1e-6)
         self.prev_t = now
 
         if self.publish_annotated and self.image_pub.get_subscription_count() > 0:
-            out = self.bridge.cv2_to_imgmsg(annotate(frame, dets, texts, fps), "bgr8")
-            out.header = header
-            self.image_pub.publish(out)
+            annotated = annotate(frame, detects, texts, fps)
+            output_msg = self.bridge.cv2_to_imgmsg(annotated, "bgr8")
+            output_msg.header = header
+            self.image_pub.publish(output_msg)
 
 
 def main(args=None):
-    rclpy.init(args=args)
+    rclpy.init(args = args)
     node = YoloNode()
     try:
         rclpy.spin(node)

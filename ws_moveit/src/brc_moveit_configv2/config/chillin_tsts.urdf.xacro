@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="chillin_tsts">
+    <xacro:arg name="initial_positions_file" default="initial_positions.yaml" />
+
+    <!-- Import chillin_tsts urdf file -->
+    <xacro:include filename="$(find chillin_tsts)/urdf/chillin_tsts.urdf" />
+
+    <!-- Import control_xacro -->
+    <xacro:include filename="chillin_tsts.ros2_control.xacro" />
+
+
+    <xacro:chillin_tsts_ros2_control name="FakeSystem" initial_positions_file="$(arg initial_positions_file)"/>
+
+</robot>

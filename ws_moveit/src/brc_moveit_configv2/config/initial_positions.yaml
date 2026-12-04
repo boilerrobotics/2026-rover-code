@@ -1,0 +1,43 @@
+# Default initial positions for chillin_tsts's ros2_control fake system
+
+initial_positions:
+  cylindrical_1: 0
+  cylindrical_1_1: 0
+  cylindrical_3: 0
+  cylindrical_3_1: 0
+  cylindrical_4: 0
+  cylindrical_4_1: 0
+  cylindrical_6: 0
+  cylindrical_6_1: 0
+  driven_shaft_revolute: 0
+  finger_l__gear_axis_: 0
+  finger_r__gear_axis_: 0
+  planar_1: 0
+  planar_1_1: 0
+  planar_1_2: 0
+  planar_3: 0
+  planar_3_1: 0
+  planar_3_2: 0
+  planar_3_3: 0
+  planar_3_4: 0
+  planar_3_5: 0
+  planar_4: 0
+  planar_4_1: 0
+  planar_4_2: 0
+  planar_5: 0
+  planar_5_1: 0
+  planar_5_2: 0
+  revolute_1: 0
+  revolute_1_1: 0
+  revolute_1_2: 0
+  revolute_1_3: 0
+  revolute_1_4: 0
+  revolute_2: 0
+  revolute_3: 0
+  revolute_4: 0
+  revolute_5: 0
+  revolute_6: 0
+  slider_1: 0
+  slider_2: 0
+  slider_3: 0
+  worm__roll_axis_: 0

@@ -1,0 +1,64 @@
+# This config file is used by ros2_control
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz
+
+    brc_arm_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+
+    brc_gripper_controller:
+      type: position_controllers/GripperActionController
+
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+brc_arm_controller:
+  ros__parameters:
+    joints:
+      - planar_3
+      - planar_3_1
+      - planar_3_2
+      - revolute_1_2
+      - revolute_1_3
+      - revolute_1
+      - revolute_1_1
+      - cylindrical_6
+      - cylindrical_6_1
+      - revolute_1_4
+      - cylindrical_1
+      - cylindrical_1_1
+      - finger_r__gear_axis_
+      - finger_l__gear_axis_
+      - worm__roll_axis_
+      - revolute_3
+      - revolute_2
+      - driven_shaft_revolute
+      - revolute_6
+      - cylindrical_3
+      - cylindrical_3_1
+      - cylindrical_4
+      - cylindrical_4_1
+      - revolute_4
+      - revolute_5
+      - slider_1
+      - planar_3_3
+      - planar_3_4
+      - planar_3_5
+      - planar_4
+      - planar_4_1
+      - planar_4_2
+      - slider_2
+      - slider_3
+      - planar_5
+      - planar_5_1
+      - planar_5_2
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+brc_gripper_controller:
+  ros__parameters:
+    joint: planar_1

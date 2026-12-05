@@ -43,7 +43,7 @@ public:
     {
         std::string topic = this->declare_parameter<std::string>(
             "cloud_topic",
-            "/camera/depth/color/points"
+            "/zed/zed_node/point_cloud/cloud_registered"
         );
 
         publisher_ = this->create_publisher<ObstacleMsg>(

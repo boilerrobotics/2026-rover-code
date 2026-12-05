@@ -37,7 +37,7 @@ class YoloNode(Node):
     def __init__(self):
         super().__init__("yolo_node")
 
-        self.declare_parameter("model_path", "yolov8n.pt")
+        self.declare_parameter("model_path", "hammer_best.pt")
         self.declare_parameter("use_depth", False)
         self.declare_parameter("image_topic", "/zed/zed_node/rgb/color/rect/image")
         self.declare_parameter("depth_topic", "/zed/zed_node/depth/depth_registered")
@@ -72,7 +72,7 @@ class YoloNode(Node):
 
         self.detections_pub = self.create_publisher(
             YoloDetections, "/yolo_detections", qos_profile_system_default)
-        self.image_pub = self.create_publisher(Image, "/yolo/image", qos_profile_sensor_data)
+        self.image_pub = self.create_publisher(Image, "/yolo/image", 10)
 
         if self.use_depth:
             # Like aruco_node: need intrinsics before we can compute 3D positions

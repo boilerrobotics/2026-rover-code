@@ -18,18 +18,18 @@ class Detection:
 
 
 class RoverDetector:
-    def __init__(self, model_path, conf = 0.25, device = None, img_size = 640):
+    def __init__(self, model_path, conf = 0.25, device = None, imgsz = 640):
         self.model = YOLO(model_path)
         self.names = self.model.names
         self.conf = conf
         self.device = device
-        self.img_size = img_size
+        self.imgsz = imgsz
 
     def detect(self, frame):
         kwargs = {
             "source": frame,
             "conf": self.conf,
-            "img_size": self.img_size, 
+            "imgsz": self.imgsz, 
             "verbose": False
         }
 

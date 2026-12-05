@@ -43,7 +43,7 @@ class YoloNode(Node):
         self.declare_parameter("depth_topic", "/zed/zed_node/depth/depth_registered")
         self.declare_parameter("camera_info_topic", "/camera_info")
         self.declare_parameter("conf", 0.25)        # same default as the original
-        self.declare_parameter("img_size", 640)
+        self.declare_parameter("imgsz", 640)
         self.declare_parameter("device", "")       # "", "cpu", "0" (GPU)
         self.declare_parameter("fov", 60.0)        # same as the original --fov
         self.declare_parameter("sync_slop", 0.1)   # seconds
@@ -62,7 +62,7 @@ class YoloNode(Node):
             get_param("model_path"), 
             conf = get_param("conf"),
             device = get_param("device") or None, 
-            img_size = get_param("img_size")
+            imgsz = get_param("imgsz")
         )
         self.get_logger().info(f"Loaded classes: {self.detector.names}")
 

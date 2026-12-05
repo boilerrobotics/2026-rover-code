@@ -196,16 +196,16 @@ class YoloNode(Node):
             msg.bounding_boxes.append(polygon)
             msg.centers.append(self.pixel_point(pixel_x, pixel_y))
 
-            if math.isfinite(dist):
+            if math.isfinite(rel_dist):
                 # Same on-image label as the original
                 texts.append(
                     f"{d.label} {d.confidence:.2f} "
-                    f"({dist:.2f} m {angle:+.1f} deg)")
+                    f"({rel_dist:.2f} m {angle:+.1f} deg)")
 
                 # Same console line as the original
                 self.get_logger().info(
                     f"[{d.label}] Conf: {d.confidence:.2f} | "
-                    f"depth = {dist:.2f} m | "
+                    f"depth = {rel_dist:.2f} m | "
                     f"camera XYZ = ({position.x:.2f}, {position.y:.2f}, "
                     f"{position.z:.2f}) M | bearing = {angle:+.1f} deg"
                 )
